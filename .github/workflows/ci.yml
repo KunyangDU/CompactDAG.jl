@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - julia: '1.10'
+            threads: '1'
+            exhaustive: '0'
+          - julia: '1'
+            threads: '2,1'
+            exhaustive: '1'
+    name: Julia ${{ matrix.julia }} / threads ${{ matrix.threads }}
+    env:
+      JULIA_NUM_THREADS: ${{ matrix.threads }}
+      COMPACTDAG_EXHAUSTIVE: ${{ matrix.exhaustive }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: ${{ matrix.julia }}
+      - name: Test the minimum supported TimerOutputs on Julia 1.10
+        if: matrix.julia == '1.10'
+        run: julia --project -e 'using Pkg; Pkg.add(PackageSpec(name="TimerOutputs", version=v"1.2.3"))'
+      - name: Test with bounds checking
+        run: julia --project -e 'using Pkg; Pkg.test(; julia_args=["--threads=" * ENV["JULIA_NUM_THREADS"], "--check-bounds=yes"])'
+      - name: Check package quality and exported documentation
+        if: matrix.julia == '1'
+        shell: julia --startup-file=no {0}
+        run: |
+          using Pkg
+          Pkg.activate(; temp=true)
+          Pkg.develop(path=pwd())
+          Pkg.add(PackageSpec(name="Aqua", version="0.8.18"))
+          using CompactDAG, Aqua
+          Aqua.test_all(CompactDAG; undocumented_names=true)
