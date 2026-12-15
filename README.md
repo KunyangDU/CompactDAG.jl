@@ -17,6 +17,9 @@ operator keys. Neither algorithm guarantees the smallest general MPO bond dimens
 
 ## Compression results
 
+Compression is the ratio of unshared to compressed node counts, including
+one source and one sink. Peak width counts nodes in the widest physical layer.
+
 ### [Long-range Ising Hamiltonian](examples/ising.jl)
 
 $$
@@ -49,7 +52,24 @@ identity elsewhere. A single graph holds all 2,516 strings across the four order
 | LorR | 736 | 89 | 54.70× |
 | LandR | 248 | 18 | 162.33× |
 
-Compression is the ratio of unshared to compressed node counts, including
-one source and one sink. Peak width counts nodes in the widest physical layer.
+### [All-to-all benchmark on 100 sites](examples/all2all_100.jl)
+
+The same four orders yield **4,087,975 strings** and 408,797,502 unshared
+nodes. Both graphs have exactly 4,087,975 complete paths. LandR's peak
+layer width stays at 18 in both the 16-site and 100-site examples.
+
+| Metric | LorR | LandR |
+|---|---:|---:|
+| Nodes | 69,494 | 1,760 |
+| Edges | 4,157,467 | 3,306 |
+| Peak layer width | 1,580 | 18 |
+| Compression | 5,882.49× | 232,271.31× |
+| Median build time | 16.55 s | 15.63 s |
+| Median cumulative allocations | 47.03 GiB | 23.20 GiB |
+| Maximum process RSS | 13.03 GiB | 11.96 GiB |
+
+Each algorithm ran in three separate processes on a 48 GiB Mac with Julia
+1.11.5 and four threads. Build time and allocations cover only `construct`
+after warm-up. Peak resident memory includes warm-up and sparse inputs.
 
 [Usage guide](AGENTS.md) · [Technical reference](docs/reference.md) · [Release notes](CHANGELOG.md)
